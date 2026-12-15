@@ -51,13 +51,16 @@ docker run --rm temp-converter:local 100 C F
 
 ## Запуск опубликованного образа из GHCR
 
+Образ собирается в CI под `linux/amd64` (архитектура GitHub-раннеров). На Apple Silicon
+(локальный Docker `linux/arm64`) указывайте платформу явно:
+
 ```bash
-docker pull ghcr.io/<owner>/<repo>:latest
-docker run --rm ghcr.io/<owner>/<repo>:latest 36.6 C F
-# 36.60 C = 97.88 F
+docker pull --platform linux/amd64 ghcr.io/leygoodbeneke/mephi-cicd-hw2:1.0.0
+docker run --rm --platform linux/amd64 ghcr.io/leygoodbeneke/mephi-cicd-hw2:1.0.0 100 C F
+# 100.00 C = 212.00 F
 ```
 
-Для публичного образа логин не требуется. Если пакет приватный:
+Образ публичный — логин в GHCR не требуется. Если пакет приватный:
 
 ```bash
 echo "<github-pat-with-read:packages>" | docker login ghcr.io -u <username> --password-stdin
@@ -66,6 +69,6 @@ echo "<github-pat-with-read:packages>" | docker login ghcr.io -u <username> --pa
 Примеры проверки:
 
 ```bash
-docker run --rm ghcr.io/<owner>/<repo>:latest 100 C F   # 100.00 C = 212.00 F
-docker run --rm ghcr.io/<owner>/<repo>:latest 0 K C     # 0.00 K = -273.15 C
+docker run --rm --platform linux/amd64 ghcr.io/leygoodbeneke/mephi-cicd-hw2:latest 0 K C     # 0.00 K = -273.15 C
+docker run --rm --platform linux/amd64 ghcr.io/leygoodbeneke/mephi-cicd-hw2:latest 98.6 F C  # 98.60 F = 37.00 C
 ```

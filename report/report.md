@@ -244,33 +244,35 @@ Workflow состоит из трёх джоб, выполняемых на `ubu
 
 После push в репозиторий workflow выполнился успешно — джоба `docker` собрала образ, присвоила теги и опубликовала их в GHCR:
 
-**[СКРИНШОТ 1: список workflow-запусков в GitHub Actions — все джобы зелёные]**
+*Список workflow-запусков: прогон «Add report draft» (коммит 43aa701, ветка main) завершён успешно за 1м47с*
 
 ![Actions — успешные запуски](screenshots/actions-list.png)
 
-**[СКРИНШОТ 2: лог джобы `docker` — шаги Compute image tags / Build image / Push image завершены]**
+*Джоба «Docker build, tag and push to GHCR»: все шаги (Login to GHCR → Compute image tags → Build image → Smoke test image → Push image) выполнены успешно*
 
 ![Job docker — build и push](screenshots/job-docker.png)
 
 ## 7. Скачивание и запуск опубликованного образа
 
+Образ собран в CI под `linux/amd64` (архитектура GitHub-раннеров), поэтому на Apple Silicon скачивание выполняется с явным указанием платформы:
+
 ```bash
-# Скачивание образа из GHCR
-docker pull ghcr.io/leygoodbeneke/mephi-cicd-hw2:1.0.0
+# Скачивание образа из GHCR (пакет публичный, логин не требуется)
+docker pull --platform linux/amd64 ghcr.io/leygoodbeneke/mephi-cicd-hw2:1.0.0
 
 # Запуск контейнера (аргументы конвертации передаются напрямую)
-docker run --rm ghcr.io/leygoodbeneke/mephi-cicd-hw2:1.0.0 100 C F
+docker run --rm --platform linux/amd64 ghcr.io/leygoodbeneke/mephi-cicd-hw2:1.0.0 100 C F
 # 100.00 C = 212.00 F
 
-docker run --rm ghcr.io/leygoodbeneke/mephi-cicd-hw2:latest 0 K C
+docker run --rm --platform linux/amd64 ghcr.io/leygoodbeneke/mephi-cicd-hw2:latest 0 K C
 # 0.00 K = -273.15 C
 ```
 
-**[СКРИНШОТ 3: `docker pull` — образ скачан из GHCR]**
+*Образ скачан из GHCR:*
 
 ![docker pull](screenshots/docker-pull.png)
 
-**[СКРИНШОТ 4: `docker run` — контейнер запущен, приложение вернуло результат конвертации]**
+*Контейнер запущен из опубликованного образа, приложение вернуло результат конвертации:*
 
 ![docker run — проверка работы](screenshots/docker-run.png)
 
@@ -278,7 +280,8 @@ docker run --rm ghcr.io/leygoodbeneke/mephi-cicd-hw2:latest 0 K C
 
 1. **Тег `eclipse-temurin:17-jre-alpine` не собирался локально**: у этого тега в манифесте только платформа `linux/amd64`, а локальная машина — Apple Silicon (`linux/arm64`), buildx завершался ошибкой `no match for platform in manifest`. Runtime-образ заменили на multi-arch `eclipse-temurin:17-jre` (amd64+arm64) — он одинаково работает локально и в CI на amd64-раннерах. Размер финального образа при этом остаётся значительно меньше build-образа (в runtime нет Maven и JDK).
 2. **Владелец репозитория содержит заглавные буквы**, а GHCR требует нижний регистр в имени образа — в шаге тегирования имя приводится к нижнему регистру (`tr '[:upper:]' '[:lower:]'`), иначе push падает.
-3. Чтобы пакет в GHCR был публичным (и `docker pull` работал без логина), нужно один раз в настройках пакета на GitHub выставить видимость Public.
+3. **Образ публикуется только под `linux/amd64`** (архитектура GitHub-раннеров): при `docker pull` на локальной машине с Apple Silicon (`linux/arm64`) демон отвечает `no matching manifest for linux/arm64/v8`. Решение — скачивать и запускать с явным `--platform linux/amd64` (исполнение под Rosetta-эмуляцией). Альтернатива — настроить в pipeline multi-arch сборку (`docker/setup-qemu-action` + `platforms: linux/amd64,linux/arm64`).
+4. **Первый запуск CI упал** с ошибкой `429 Too Many Requests` при скачивании `maven-resources-plugin` из Maven Central (временное ограничение registry). Повторный запуск прошёл успешно без изменений кода.
 
 ## 9. Вывод
 
