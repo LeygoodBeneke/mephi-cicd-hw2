@@ -95,7 +95,8 @@ jobs:
           GIT_SHA: ${{ github.sha }}
           GIT_REF: ${{ github.ref }}
         run: |
-          VERSION=$(mvn -q -B -DforceStdout help:evaluate -Dexpression=project.version)
+          # Версия проекта — первая строка <version> в pom.xml (проект не имеет parent)
+          VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' pom.xml | head -1)
           SHA_SHORT="${GIT_SHA::7}"
           IMAGE=$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')
           TAGS="${IMAGE}:${VERSION}-sha-${SHA_SHORT}"
