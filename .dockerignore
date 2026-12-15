@@ -1,0 +1,7 @@
+target/
+.git/
+.github/
+.obsidian/
+report/
+*.md
+.DS_Store
